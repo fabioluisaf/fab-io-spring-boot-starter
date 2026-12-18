@@ -1,0 +1,81 @@
+# Publicar: roda os testes e publica no GitHub Packages a versão da tag escolhida.
+# Execução manual: Actions > Publicar > Run workflow > Use workflow from > Tags > escolher a tag (ex.: 1.0.0).
+#
+# A versão do pom.xml no repositório fica em X.Y.Z-SNAPSHOT; aqui ela vira a da tag.
+# Uma versão publicada não pode ser publicada de novo: para corrigir, crie uma tag nova.
+name: Publicar
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  publicar:
+    name: Publicar ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    env:
+      VERSAO: ${{ github.ref_name }}
+    steps:
+      - name: Validar tag
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "::error::Rode a partir de uma tag (Use workflow from > Tags), não da branch $GITHUB_REF_NAME."
+            exit 1
+          fi
+          if ! printf '%s' "$VERSAO" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::A tag $VERSAO não está no formato X.Y.Z (ex.: 1.0.0)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          server-id: github
+
+      - name: Versão da tag no pom.xml
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -q versions:set -DnewVersion="$VERSAO" -DgenerateBackupPoms=false
+
+      - name: Testes e publicação
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./mvnw -B deploy
+
+      - name: Criar GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$VERSAO" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "A GitHub Release $VERSAO já existe."
+          else
+            gh release create "$VERSAO" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "$VERSAO" \
+              --generate-notes
+          fi
+
+      - name: Resumo
+        run: |
+          {
+            echo "### Publicado"
+            echo '```xml'
+            echo '<dependency>'
+            echo '  <groupId>com.fabioluisaf</groupId>'
+            echo '  <artifactId>fab-io-spring-boot-starter</artifactId>'
+            echo "  <version>$VERSAO</version>"
+            echo '</dependency>'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,4 @@
+com.fabioluisaf.starter.config.ConfigAutoConfiguration
+com.fabioluisaf.starter.resposta.RespostaAutoConfiguration
+com.fabioluisaf.starter.erro.ErroAutoConfiguration
+com.fabioluisaf.starter.identidade.IdentidadeAutoConfiguration
