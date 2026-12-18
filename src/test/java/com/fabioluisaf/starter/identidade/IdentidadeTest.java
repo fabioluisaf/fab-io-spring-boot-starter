@@ -6,76 +6,80 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 class IdentidadeTest {
 
-	private final TailscaleProvedorIdentidade tailscale = new TailscaleProvedorIdentidade();
+  private final TailscaleProvedorIdentidade tailscale = new TailscaleProvedorIdentidade();
 
-	@Test
-	void leLoginENomeDosCabecalhosDoTailscale() {
-		final var request = new MockHttpServletRequest();
-		request.addHeader(TailscaleProvedorIdentidade.CABECALHO_LOGIN, " Ana@Exemplo.com ");
-		request.addHeader(TailscaleProvedorIdentidade.CABECALHO_NOME, "=?utf-8?q?F=C3=A1bio?= =?utf-8?b?TMO6aXM=?=");
+  @Test
+  void leLoginENomeDosCabecalhosDoTailscale() {
+    final var request = new MockHttpServletRequest();
+    request.addHeader(TailscaleProvedorIdentidade.CABECALHO_LOGIN, " Ana@Exemplo.com ");
+    request.addHeader(
+        TailscaleProvedorIdentidade.CABECALHO_NOME, "=?utf-8?q?F=C3=A1bio?= =?utf-8?b?TMO6aXM=?=");
 
-		assertEquals(new IdentidadeExterna("tailscale", "ana@exemplo.com", "FábioLúis"),
-				tailscale.identificar(request).orElseThrow());
-	}
+    assertEquals(
+        new IdentidadeExterna("tailscale", "ana@exemplo.com", "FábioLúis"),
+        tailscale.identificar(request).orElseThrow());
+  }
 
-	@Test
-	void cortaNomeMaiorQueAColunaSemQuebrarCaracteres() {
-		final var request = new MockHttpServletRequest();
-		request.addHeader(TailscaleProvedorIdentidade.CABECALHO_LOGIN, "longo@exemplo.com");
-		request.addHeader(TailscaleProvedorIdentidade.CABECALHO_NOME, "😀".repeat(300));
+  @Test
+  void cortaNomeMaiorQueAColunaSemQuebrarCaracteres() {
+    final var request = new MockHttpServletRequest();
+    request.addHeader(TailscaleProvedorIdentidade.CABECALHO_LOGIN, "longo@exemplo.com");
+    request.addHeader(TailscaleProvedorIdentidade.CABECALHO_NOME, "😀".repeat(300));
 
-		final var nome = tailscale.identificar(request).orElseThrow().nome();
+    final var nome = tailscale.identificar(request).orElseThrow().nome();
 
-		assertEquals(IdentidadeExterna.TAMANHO_MAXIMO_NOME, nome.codePointCount(0, nome.length()));
-		assertEquals("😀".repeat(IdentidadeExterna.TAMANHO_MAXIMO_NOME), nome);
-	}
+    assertEquals(IdentidadeExterna.TAMANHO_MAXIMO_NOME, nome.codePointCount(0, nome.length()));
+    assertEquals("😀".repeat(IdentidadeExterna.TAMANHO_MAXIMO_NOME), nome);
+  }
 
-	@Test
-	void usaOLoginComoNomeQuandoONomeNaoVemEMantemTextoMalCodificado() {
-		final var semNome = new MockHttpServletRequest();
-		semNome.addHeader(TailscaleProvedorIdentidade.CABECALHO_LOGIN, "bia@exemplo.com");
-		final var nomeQuebrado = new MockHttpServletRequest();
-		nomeQuebrado.addHeader(TailscaleProvedorIdentidade.CABECALHO_LOGIN, "bia@exemplo.com");
-		nomeQuebrado.addHeader(TailscaleProvedorIdentidade.CABECALHO_NOME, "=?utf-8?q?Bia=C?=");
+  @Test
+  void usaOLoginComoNomeQuandoONomeNaoVemEMantemTextoMalCodificado() {
+    final var semNome = new MockHttpServletRequest();
+    semNome.addHeader(TailscaleProvedorIdentidade.CABECALHO_LOGIN, "bia@exemplo.com");
+    final var nomeQuebrado = new MockHttpServletRequest();
+    nomeQuebrado.addHeader(TailscaleProvedorIdentidade.CABECALHO_LOGIN, "bia@exemplo.com");
+    nomeQuebrado.addHeader(TailscaleProvedorIdentidade.CABECALHO_NOME, "=?utf-8?q?Bia=C?=");
 
-		assertEquals("bia@exemplo.com", tailscale.identificar(semNome).orElseThrow().nome());
-		assertEquals("=?utf-8?q?Bia=C?=", tailscale.identificar(nomeQuebrado).orElseThrow().nome());
-	}
+    assertEquals("bia@exemplo.com", tailscale.identificar(semNome).orElseThrow().nome());
+    assertEquals("=?utf-8?q?Bia=C?=", tailscale.identificar(nomeQuebrado).orElseThrow().nome());
+  }
 
-	@Test
-	void naoIdentificaSemCabecalhoDeLogin() {
-		final var request = new MockHttpServletRequest();
-		request.addHeader(TailscaleProvedorIdentidade.CABECALHO_NOME, "Alguém");
+  @Test
+  void naoIdentificaSemCabecalhoDeLogin() {
+    final var request = new MockHttpServletRequest();
+    request.addHeader(TailscaleProvedorIdentidade.CABECALHO_NOME, "Alguém");
 
-		assertTrue(tailscale.identificar(request).isEmpty());
-	}
+    assertTrue(tailscale.identificar(request).isEmpty());
+  }
 
-	@Test
-	void provedorFixoExigeSujeitoEIdentificaSempreOMesmoUsuario() {
-		final var properties = new IdentidadeProperties("fixo", null,
-				new IdentidadeProperties.Fixo(" Dev@Local ", null));
+  @Test
+  void provedorFixoExigeSujeitoEIdentificaSempreOMesmoUsuario() {
+    final var properties =
+        new IdentidadeProperties("fixo", null, new IdentidadeProperties.Fixo(" Dev@Local ", null));
 
-		assertEquals(new IdentidadeExterna("fixo", "dev@local", "dev@local"),
-				new FixoProvedorIdentidade(properties).identificar(new MockHttpServletRequest()).orElseThrow());
+    assertEquals(
+        new IdentidadeExterna("fixo", "dev@local", "dev@local"),
+        new FixoProvedorIdentidade(properties)
+            .identificar(new MockHttpServletRequest())
+            .orElseThrow());
 
-		final var semFixo = new IdentidadeProperties("fixo", null, null);
-		assertThrows(IllegalStateException.class, () -> new FixoProvedorIdentidade(semFixo));
-	}
+    final var semFixo = new IdentidadeProperties("fixo", null, null);
+    assertThrows(IllegalStateException.class, () -> new FixoProvedorIdentidade(semFixo));
+  }
 
-	@Test
-	void listaDePermitidosVaziaAceitaTodosEPreenchidaIgnoraMaiusculas() {
-		final var todos = new IdentidadeProperties(null, List.of(), null);
-		final var alguns = new IdentidadeProperties(null, List.of(" Ana@Exemplo.com ", ""), null);
+  @Test
+  void listaDePermitidosVaziaAceitaTodosEPreenchidaIgnoraMaiusculas() {
+    final var todos = new IdentidadeProperties(null, List.of(), null);
+    final var alguns = new IdentidadeProperties(null, List.of(" Ana@Exemplo.com ", ""), null);
 
-		assertEquals("tailscale", todos.provedor());
-		assertTrue(todos.permite("qualquer@exemplo.com"));
-		assertTrue(alguns.permite("ana@exemplo.com"));
-		assertFalse(alguns.permite("intruso@exemplo.com"));
-	}
+    assertEquals("tailscale", todos.provedor());
+    assertTrue(todos.permite("qualquer@exemplo.com"));
+    assertTrue(alguns.permite("ana@exemplo.com"));
+    assertFalse(alguns.permite("intruso@exemplo.com"));
+  }
 }

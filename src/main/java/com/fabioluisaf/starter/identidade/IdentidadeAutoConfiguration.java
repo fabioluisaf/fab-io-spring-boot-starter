@@ -13,17 +13,24 @@ import org.springframework.context.annotation.Bean;
 @EnableConfigurationProperties(IdentidadeProperties.class)
 public class IdentidadeAutoConfiguration {
 
-	@Bean
-	@ConditionalOnMissingBean
-	@ConditionalOnProperty(prefix = "api.identidade", name = "provedor", havingValue = TailscaleProvedorIdentidade.PROVEDOR, matchIfMissing = true)
-	ProvedorIdentidade tailscaleProvedorIdentidade() {
-		return new TailscaleProvedorIdentidade();
-	}
+  @Bean
+  @ConditionalOnMissingBean
+  @ConditionalOnProperty(
+      prefix = "api.identidade",
+      name = "provedor",
+      havingValue = TailscaleProvedorIdentidade.PROVEDOR,
+      matchIfMissing = true)
+  ProvedorIdentidade tailscaleProvedorIdentidade() {
+    return new TailscaleProvedorIdentidade();
+  }
 
-	@Bean
-	@ConditionalOnMissingBean
-	@ConditionalOnProperty(prefix = "api.identidade", name = "provedor", havingValue = FixoProvedorIdentidade.PROVEDOR)
-	ProvedorIdentidade fixoProvedorIdentidade(IdentidadeProperties properties) {
-		return new FixoProvedorIdentidade(properties);
-	}
+  @Bean
+  @ConditionalOnMissingBean
+  @ConditionalOnProperty(
+      prefix = "api.identidade",
+      name = "provedor",
+      havingValue = FixoProvedorIdentidade.PROVEDOR)
+  ProvedorIdentidade fixoProvedorIdentidade(IdentidadeProperties properties) {
+    return new FixoProvedorIdentidade(properties);
+  }
 }

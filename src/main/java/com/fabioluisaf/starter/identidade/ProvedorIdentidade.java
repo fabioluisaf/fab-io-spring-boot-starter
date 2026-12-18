@@ -1,10 +1,9 @@
 package com.fabioluisaf.starter.identidade;
 
-import java.util.Optional;
-
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Optional;
 
 public interface ProvedorIdentidade {
 
-	Optional<IdentidadeExterna> identificar(HttpServletRequest request);
+  Optional<IdentidadeExterna> identificar(HttpServletRequest request);
 }
