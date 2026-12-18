@@ -1,0 +1,33 @@
+# CI: roda os testes a cada push na main e em pull requests, para achar erro antes de criar a tag.
+# Não publica nada: isso é o Publicar, rodado na mão numa tag.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Testes
+        run: |
+          chmod +x mvnw
+          ./mvnw -B verify
