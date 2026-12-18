@@ -1,0 +1,5 @@
+# Commits só de formatação, ignorados pelo git blame (o GitHub lê este arquivo sozinho).
+# Localmente: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# google-java-format em todo o código Java
+88de061fe081eef16adc2d2292cb2ef949d7c357
